@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atrium — model library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* tokens: same as the Atrium chat-shell mockup */
+:root{
+  --bg:#080b10; --panel:rgba(10,14,19,.88); --panel-solid:#0b1016; --raise:#121922; --hover:#151d27;
+  --line:#1c2530; --line-2:#26313d; --ink:#d7dee6; --ink-2:#aeb8c3; --muted:#76828f; --faint:#4a5561;
+  --accent:#46c7dc; --accent-soft:rgba(70,199,220,.12); --warn:#e0b25c; --side-w:276px;
+  --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+  --serif:"Instrument Serif",Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input{font:inherit;color:inherit}
+a{color:inherit}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:1.5px solid var(--accent);outline-offset:2px;border-radius:6px}
+.backdrop{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(60% 40% at 55% 0%,rgba(70,199,220,.08),transparent 70%),
+             radial-gradient(50% 35% at 80% 80%,rgba(40,90,120,.12),transparent 70%),
+             linear-gradient(180deg,#0a1118 0%,#070a0e 100%)}
+
+.app{position:relative;z-index:1;height:calc(100% - 26px);display:grid;grid-template-columns:var(--side-w) 1fr}
+
+/* sidebar */
+.side{background:var(--panel);backdrop-filter:blur(14px);border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.side-head{display:flex;align-items:center;gap:10px;height:48px;padding:0 12px 0 14px;flex:none}
+.brand{display:flex;align-items:center;gap:9px;font:22px/1 var(--serif);white-space:nowrap}
+.brand-mark{width:22px;height:22px}
+.panel{flex:1;overflow-y:auto;padding:4px 8px 16px;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+.nav{list-style:none;margin:0;padding:0}
+.nav button,.row{width:100%;display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:7px;color:var(--ink-2);text-align:left;min-height:32px;white-space:nowrap}
+.nav button:hover,.row:hover{background:var(--hover);color:var(--ink)}
+.nav button .i{color:var(--muted)}
+.nav button[aria-current="true"],.row[aria-current="true"]{background:var(--accent-soft);color:var(--ink)}
+.row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.meta{font:10.5px/1 var(--mono);color:var(--faint);white-space:nowrap}
+.label{display:flex;align-items:center;gap:6px;margin:16px 8px 6px;font:600 10.5px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.label .count{color:var(--faint);font-weight:500;letter-spacing:.04em}
+.search{display:flex;align-items:center;gap:8px;margin:2px 0 4px;padding:0 8px;height:32px;border-radius:7px;color:var(--faint)}
+.search:focus-within{background:var(--raise);color:var(--muted)}
+.search input{flex:1;min-width:0;background:none;border:0;outline:0;font-size:13px}
+.search input::placeholder{color:var(--faint)}
+.more{width:100%;padding:6px 8px;border-radius:7px;color:var(--muted);font-size:12.5px;text-align:left}
+.more:hover{background:var(--hover);color:var(--ink)}
+.side-foot{flex:none;border-top:1px solid var(--line);padding:10px 14px;font-size:12px;color:var(--faint);line-height:1.45}
+.side-foot b{color:var(--ink-2);font-weight:500}
+
+/* main */
+main{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}
+.topbar{height:48px;display:flex;align-items:center;gap:8px;padding:0 14px;flex:none;border-bottom:1px solid transparent}
+.topbar .title{font-weight:500}
+.topbar .spacer{flex:1}
+.icon-btn{width:30px;height:30px;display:grid;place-items:center;border-radius:7px;color:var(--muted)}
+.icon-btn:hover{background:var(--hover);color:var(--ink)}
+.menu-btn{display:none}
+.scroll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+.wrap{max-width:1040px;margin:0 auto;padding:18px 24px 40px}
+.hero{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:10px 0 18px}
+.hero h1{font:400 clamp(34px,4vw,46px)/1 var(--serif);margin:0;letter-spacing:-.01em}
+.hero .sub{color:var(--muted);font-size:13px;padding-bottom:4px}
+.composer{display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;height:46px;border-radius:14px;border:1px solid var(--line-2);background:rgba(14,20,27,.82);backdrop-filter:blur(10px)}
+.composer:focus-within{border-color:#3a4855}
+.composer input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:15px}
+.composer input::placeholder{color:var(--muted)}
+.composer .kbd{font:10px/1 var(--mono);color:var(--faint);border:1px solid var(--line-2);border-radius:4px;padding:3px 5px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 6px}
+.chip{display:flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2);background:rgba(14,20,27,.7);color:var(--ink-2);font-size:13px;white-space:nowrap}
+.chip:hover{border-color:#36434f;color:var(--ink)}
+.chip[aria-pressed="true"]{border-color:rgba(70,199,220,.55);color:var(--accent);background:var(--accent-soft)}
+.chip .x{color:var(--muted);margin-left:2px}
+.bar .spacer{flex:1}
+.bar[hidden]{display:none}
+.tag{display:inline-flex;align-items:center;gap:5px;font:11px/1 var(--mono);color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:4px 7px;white-space:nowrap}
+.tag.dim{color:var(--muted);background:var(--raise)}
+.tag.warn{color:var(--warn);background:rgba(224,178,92,.1)}
+
+/* results */
+.list{margin-top:8px}
+.group{display:flex;align-items:baseline;gap:10px;margin:22px 4px 6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.group:first-child{margin-top:8px}
+.group button{font:400 22px/1.1 var(--serif);color:var(--ink)}
+.group button:hover{color:var(--accent)}
+.group .meta{font-size:11px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:10px 12px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.item:hover{background:rgba(21,29,39,.75);border-color:var(--line)}
+.item[aria-current="true"]{background:var(--accent-soft);border-color:rgba(70,199,220,.25)}
+.item .name{font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .by{color:var(--muted);font-weight:400}
+.item .tags{grid-column:1;display:flex;flex-wrap:wrap;gap:6px}
+.item .stats{grid-row:1 / span 2;grid-column:2;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:4px;font:12px/1 var(--mono);color:var(--ink-2);text-align:right}
+.item .stats small{color:var(--faint);font-size:10.5px}
+.sentinel{height:1px}
+.note{color:var(--muted);text-align:center;padding:26px 0;font-size:13px}
+.note b{color:var(--ink-2);font-weight:500}
+.skel{height:58px;border-radius:10px;margin:6px 0;background:linear-gradient(90deg,var(--panel-solid),var(--raise),var(--panel-solid));background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* detail drawer */
+.drawer{position:fixed;top:0;right:0;bottom:26px;width:min(420px,100%);z-index:40;background:var(--panel-solid);border-left:1px solid var(--line-2);box-shadow:-20px 0 50px rgba(0,0,0,.45);transform:translateX(100%);transition:transform .18s ease;display:flex;flex-direction:column}
+.drawer[data-open="true"]{transform:none}
+.drawer .dh{display:flex;align-items:flex-start;gap:10px;padding:16px 16px 12px;border-bottom:1px solid var(--line)}
+.drawer h2{font:400 26px/1.1 var(--serif);margin:0;word-break:break-word;flex:1}
+.drawer .db{flex:1;overflow-y:auto;padding:14px 16px 24px}
+.drawer dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px;margin:0 0 18px;font-size:13px}
+.drawer dt{color:var(--muted)}
+.drawer dd{margin:0;color:var(--ink);font-family:var(--mono);font-size:12.5px;word-break:break-all}
+.idbox{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border:1px solid var(--line-2);border-radius:10px;background:var(--raise);font:12.5px/1.4 var(--mono);margin:0 0 14px}
+.idbox code{flex:1;min-width:0;word-break:break-all}
+.btn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--line-2);color:var(--ink-2);font-size:13px;text-decoration:none}
+.btn:hover{border-color:#36434f;color:var(--ink);background:var(--hover)}
+.btn.primary{background:var(--ink);color:#0b0f14;border-color:var(--ink)}
+/* trends */
+.trend{margin:16px 0 4px;padding:12px 14px 8px;border:1px solid var(--line);border-radius:12px;background:rgba(11,16,22,.6)}
+.trend-h{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin-bottom:8px}
+.trend-h .t{font:400 20px/1.1 var(--serif)}
+.trend-h .v{font:12px var(--mono);color:var(--muted)}
+.trend-h .spacer{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:8px;overflow:hidden;flex:none}
+.seg button{font-size:12px;padding:4px 9px;color:var(--muted);white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line-2)}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.chart{position:relative;height:150px}
+.chart svg{display:block;width:100%;height:100%}
+.chart .axis{font:10px var(--mono);fill:var(--faint)}
+.chart .tip{position:absolute;top:-4px;pointer-events:none;background:var(--panel-solid);border:1px solid var(--line-2);border-radius:7px;padding:3px 8px;font:11px/1.35 var(--mono);color:var(--ink-2);white-space:nowrap;transform:translateX(-50%);display:none;z-index:2}
+.chart .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--faint);font-size:12.5px;text-align:center;padding:0 20px}
+.delta{color:#4cc38a}
+.rank{font:12px var(--mono);color:var(--faint);min-width:2.6em;display:inline-block}
+.item .rank+.nm{margin-left:2px}
+.past{display:flex;flex-direction:column;gap:10px;margin:2px 0 0}
+.past[hidden]{display:none}
+.past-row{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.past-date{display:flex;align-items:center;gap:6px}
+.past-date input[type=date]{background:var(--raise);border:1px solid var(--line-2);border-radius:8px;color:var(--ink);font:13px var(--mono);padding:5px 8px;color-scheme:dark}
+.past-date .icon-btn:disabled{opacity:.35;cursor:default}
+.past-big{font:400 22px/1.1 var(--serif);margin-right:4px}
+.past input[type=range]{width:100%;accent-color:var(--accent);margin:0}
+.past-ticks{display:flex;justify-content:space-between;font:10.5px var(--mono);color:var(--faint);margin-top:-4px}
+.chart.pick{cursor:pointer}
+#pMetric{max-width:100%;overflow-x:auto;scrollbar-width:none}
+#pMetric::-webkit-scrollbar{display:none}
+.drawer .trend{margin:4px 0 16px;padding:10px 12px 6px}
+.drawer .trend-h .t{font-size:17px}
+.callout{margin-top:18px;padding:10px 12px;border-radius:10px;border:1px dashed var(--line-2);color:var(--muted);font-size:12.5px}
+
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);z-index:60;background:var(--panel-solid);border:1px solid var(--line-2);border-radius:10px;padding:8px 14px;font-size:13px;color:var(--ink-2);box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;transition:opacity .2s;pointer-events:none}
+.toast[data-show="true"]{opacity:1}
+
+.status{position:fixed;left:0;right:0;bottom:0;height:26px;z-index:2;display:flex;align-items:center;gap:16px;padding:0 12px;background:#06090d;border-top:1px solid var(--line);font:11px var(--mono);color:var(--faint);white-space:nowrap;overflow:hidden}
+.status .ok{color:var(--muted);display:flex;align-items:center;gap:6px}
+.status .ok::before{content:"";width:6px;height:6px;border-radius:50%;background:#4cc38a}
+.status .ok.bad::before{background:#d9654f}
+.status .spacer{flex:1}
+
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .side{position:fixed;inset:0 auto 26px 0;width:288px;z-index:30;transform:translateX(-100%);transition:transform .2s ease;background:var(--panel-solid)}
+  .app[data-drawer="open"] .side{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.5)}
+  .menu-btn{display:grid}
+  .wrap{padding:12px 14px 40px}
+  .item{grid-template-columns:1fr}
+  .item .name{white-space:normal;overflow-wrap:anywhere}
+  .item .stats{grid-row:auto;grid-column:1;flex-direction:row;justify-content:flex-start;gap:14px}
+  .status .hide-sm{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><path d="M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></symbol>
+    <symbol id="i-mark" viewBox="0 0 32 32"><path d="M4 26C4 14 9 6 16 6s12 8 12 20M10 26c0-8 2.7-13 6-13s6 5 6 13M16 6v4" stroke-width="1.5"/></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app" data-drawer="closed">
+  <aside class="side" aria-label="Library navigation">
+    <div class="side-head">
+      <div class="brand"><svg class="i brand-mark"><use href="#i-mark"/></svg><span>Atrium</span></div>
+    </div>
+    <div class="panel">
+      <ul class="nav">
+        <li><button id="navAll" aria-current="true"><svg class="i"><use href="#i-book"/></svg>All models<span class="meta" id="navAllCount" style="margin-left:auto"></span></button></li>
+        <li><button id="navOpen"><svg class="i"><use href="#i-lock"/></svg>Hide gated repos</button></li>
+        <li><button id="navRecent"><svg class="i"><use href="#i-clock"/></svg>Recently updated</button></li>
+        <li><button id="navPast"><svg class="i"><use href="#i-cal"/></svg>Top on a past date</button></li>
+      </ul>
+
+      <div class="label"><svg class="i" style="width:13px;height:13px"><use href="#i-chip"/></svg>Architectures <span class="count" id="archCount"></span></div>
+      <div id="archList"></div>
+      <button class="more" id="archMore" hidden>Show all architectures</button>
+
+      <div class="label">Authors <span class="count" id="authCount"></span></div>
+      <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="authQ" placeholder="Find an author" autocomplete="off" spellcheck="false"></label>
+      <div id="authList"></div>
+      <button class="more" id="authMore" hidden>More authors</button>
+    </div>
+    <div class="side-foot" id="sideFoot">Connecting…</div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open navigation"><svg class="i"><use href="#i-menu"/></svg></button>
+      <span class="title">Model library</span>
+      <span class="meta" id="crumb"></span>
+      <span class="spacer"></span>
+      <span class="meta" id="snapMeta"></span>
+    </div>
+    <div class="scroll" id="scroll">
+      <div class="wrap">
+        <div class="hero">
+          <h1>Every GGUF on the Hub</h1>
+          <span class="sub" id="heroSub">Mirrored, kept current, served from our own copy.</span>
+        </div>
+        <label class="composer"><svg class="i" style="color:var(--muted)"><use href="#i-search"/></svg>
+          <input id="q" placeholder="Search models: qwen3.8, abliterated, coder, author/repo…" autocomplete="off" spellcheck="false">
+          <span class="kbd">/</span></label>
+        <div class="bar" id="sortBar" role="group" aria-label="Sort">
+          <button class="chip" data-sort="author">By author</button>
+          <button class="chip" data-sort="popular">Popular</button>
+          <button class="chip" data-sort="loved">Most liked</button>
+          <button class="chip" data-sort="trending">Trending</button>
+          <button class="chip" data-view="rising">Rising</button>
+          <button class="chip" data-view="past">On a date</button>
+          <button class="chip" data-sort="recent">Recently updated</button>
+          <button class="chip" data-sort="name">A–Z</button>
+          <span class="spacer"></span>
+          <span id="filters" style="display:flex;gap:8px;flex-wrap:wrap"></span>
+        </div>
+        <div class="bar" id="gainBar" hidden>
+          <span class="meta">Biggest gains over</span>
+          <span class="seg" id="gWin"><button data-w="1">1 day</button><button data-w="7">7 days</button><button data-w="30">30 days</button></span>
+          <span class="seg" id="gMetric"><button data-m="downloads">downloads</button><button data-m="likes">likes</button></span>
+          <span class="meta" id="gRange"></span>
+        </div>
+        <div class="past" id="pastBar" hidden>
+          <div class="past-row">
+            <span class="past-date">
+              <button class="icon-btn" id="pPrev" aria-label="Previous day" title="Previous day (←)"><svg class="i"><use href="#i-left"/></svg></button>
+              <input type="date" id="pDate" aria-label="Date">
+              <button class="icon-btn" id="pNext" aria-label="Next day" title="Next day (→)"><svg class="i"><use href="#i-right"/></svg></button>
+            </span>
+            <span class="past-big" id="pTitle"></span>
+            <span class="spacer" style="flex:1"></span>
+            <span class="seg" id="pMetric"><button data-m="trending">Trending</button><button data-m="downloads_day">Downloads that day</button><button data-m="downloads_30d">30-day downloads</button><button data-m="likes">Likes</button><button data-m="rising">7-day rise</button></span>
+          </div>
+          <input type="range" id="pSlide" min="0" max="0" step="1" aria-label="Pick a day">
+          <div class="past-ticks"><span id="pFirst"></span><span class="meta" id="pNote"></span><span id="pLast"></span></div>
+        </div>
+        <div class="trend" id="trend"></div>
+        <div class="list" id="list"></div>
+        <div class="sentinel" id="sentinel"></div>
+        <div id="foot"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<aside class="drawer" id="drawer" data-open="false" aria-label="Model details">
+  <div class="dh"><h2 id="dTitle"></h2><button class="icon-btn" id="dClose" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="db" id="dBody"></div>
+</aside>
+<div class="toast" id="toast"></div>
+<div class="backdrop"></div>
+<div class="status">
+  <span class="ok" id="stOk">catalogue</span>
+  <span id="stRepos"></span>
+  <span class="hide-sm" id="stPoll"></span>
+  <span class="hide-sm" id="stSweep"></span>
+  <span class="hide-sm" id="stHist"></span>
+  <span class="spacer"></span>
+  <span class="hide-sm">hf-resolver</span>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const API = "/v1";
+const state = { sort: "author", view: "list", gwin: 7, gmetric: "downloads", pdate: "", pmetric: "trending", q: "", author: "", arch: "", open: false, cursor: null, loading: false, done: false, gen: 0, lastAuthor: null, selected: null };
+
+// ---------- formatting (all text goes through textContent / esc: repo names are user-supplied)
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = (n) => n == null ? "—" : n >= 1e9 ? (n/1e9).toFixed(1).replace(/\.0$/,"")+"B" : n >= 1e6 ? (n/1e6).toFixed(1).replace(/\.0$/,"")+"M" : n >= 1e3 ? (n/1e3).toFixed(1).replace(/\.0$/,"")+"k" : String(n);
+const params = (n) => n ? (n >= 1e9 ? (n/1e9).toFixed(n >= 1e11 ? 0 : 1) + "B" : Math.round(n/1e6) + "M") + " params" : null;
+const ctx = (n) => n ? (n >= 1024 ? Math.round(n/1024) + "k" : n) + " ctx" : null;
+function ago(ts) {
+  if (!ts) return "—";
+  const s = (Date.now() - Date.parse(ts)) / 1000;
+  if (s < 90) return "just now";
+  if (s < 3600) return Math.round(s/60) + "m ago";
+  if (s < 86400) return Math.round(s/3600) + "h ago";
+  if (s < 86400*60) return Math.round(s/86400) + "d ago";
+  return new Date(ts).toISOString().slice(0,10);
+}
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.dataset.show = "true"; clearTimeout(toast.t); toast.t = setTimeout(() => t.dataset.show = "false", 2600); }
+async function getJSON(url) {
+  const r = await fetch(url);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(body?.error?.message || r.statusText); e.code = body?.error?.code; throw e; }
+  return body;
+}
+
+// ---------- URL state (shareable links)
+function readURL() {
+  const p = new URLSearchParams(location.search);
+  state.sort = p.get("sort") || "author"; state.q = p.get("q") || ""; state.author = p.get("author") || "";
+  state.arch = p.get("arch") || ""; state.open = p.get("open") === "1";
+  state.view = ["rising", "past"].includes(p.get("view")) ? p.get("view") : "list";
+  state.pdate = /^\d{4}-\d\d-\d\d$/.test(p.get("date") || "") ? p.get("date") : "";
+  state.pmetric = PAST_METRICS.some(([k]) => k === p.get("pm")) ? p.get("pm") : "trending";
+  state.gwin = [1, 7, 30].includes(+p.get("w")) ? +p.get("w") : 7;
+  state.gmetric = p.get("m") === "likes" ? "likes" : "downloads";
+}
+function writeURL() {
+  const p = new URLSearchParams();
+  if (state.sort !== "author") p.set("sort", state.sort);
+  for (const k of ["q", "author", "arch"]) if (state[k]) p.set(k, state[k]);
+  if (state.open) p.set("open", "1");
+  if (state.view === "rising") { p.set("view", "rising"); if (state.gwin !== 7) p.set("w", state.gwin); if (state.gmetric !== "downloads") p.set("m", state.gmetric); }
+  if (state.view === "past") { p.set("view", "past"); if (state.pdate) p.set("date", state.pdate); if (state.pmetric !== "trending") p.set("pm", state.pmetric); }
+  history.replaceState(null, "", p.toString() ? "?" + p : location.pathname);
+}
+
+// ---------- results
+function query() {
+  const p = new URLSearchParams({ sort: state.sort, limit: "50" });
+  if (state.q) p.set("q", state.q);
+  if (state.author) p.set("author", state.author);
+  if (state.arch) p.set("arch", state.arch);
+  if (state.open) p.set("open", "true");
+  if (state.cursor) p.set("cursor", state.cursor);
+  return `${API}/library?${p}`;
+}
+
+function paintChrome() {
+  document.querySelectorAll("#sortBar .chip[data-sort]").forEach((b) => b.setAttribute("aria-pressed", String(state.view === "list" && b.dataset.sort === state.sort)));
+  document.querySelector("#sortBar [data-view=rising]").setAttribute("aria-pressed", String(state.view === "rising"));
+  $("gainBar").hidden = state.view !== "rising";
+  document.querySelector("#sortBar [data-view=past]").setAttribute("aria-pressed", String(state.view === "past"));
+  $("pastBar").hidden = state.view !== "past";
+  $("navPast").setAttribute("aria-current", String(state.view === "past"));
+  document.querySelectorAll("#pMetric button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === state.pmetric)));
+  document.querySelectorAll("#gWin button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.w === state.gwin)));
+  document.querySelectorAll("#gMetric button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === state.gmetric)));
+  $("navAll").setAttribute("aria-current", String(state.view === "list" && !state.author && !state.arch && !state.open && state.sort !== "recent" && !state.q));
+  $("navOpen").setAttribute("aria-current", String(state.open));
+  $("navRecent").setAttribute("aria-current", String(state.view === "list" && state.sort === "recent"));
+  document.querySelectorAll("#archList .row").forEach((r) => r.setAttribute("aria-current", String(r.dataset.arch === state.arch)));
+  document.querySelectorAll("#authList .row").forEach((r) => r.setAttribute("aria-current", String(r.dataset.author.toLowerCase() === state.author.toLowerCase())));
+  const f = $("filters"); f.textContent = "";
+  const add = (label, clear) => { const b = document.createElement("button"); b.className = "chip"; b.setAttribute("aria-pressed", "true");
+    b.innerHTML = `<span></span><svg class="i x" style="width:13px;height:13px"><use href="#i-x"/></svg>`; b.firstChild.textContent = label;
+    b.onclick = () => { clear(); reload(); }; f.appendChild(b); };
+  if (state.author) add("author: " + state.author, () => state.author = "");
+  if (state.arch) add("arch: " + state.arch, () => state.arch = "");
+  if (state.open) add("open repos only", () => state.open = false);
+  $("crumb").textContent = [state.author, state.arch].filter(Boolean).join(" · ");
+  if ($("q").value !== state.q) $("q").value = state.q;
+}
+
+function reload() {
+  if (qPending) { clearTimeout(qT); qPending = false; state.q = $("q").value.trim(); } // keep text typed just before a click
+  state.gen++; state.cursor = null; state.done = false; state.loading = false; state.lastAuthor = null;
+  $("list").textContent = ""; $("foot").textContent = "";
+  for (let i = 0; i < 6; i++) { const s = document.createElement("div"); s.className = "skel"; $("list").appendChild(s); }
+  writeURL(); paintChrome(); $("scroll").scrollTop = 0; loadTrend();
+  if (state.view === "rising") loadGainers(); else if (state.view === "past") loadPast(); else more();
+}
+
+// ---------- top on a past date
+const PAST_METRICS = [["trending", "trending score", "trending"], ["downloads_day", "downloads that day", "dl that day"],
+  ["downloads_30d", "30-day downloads", "dl/30d then"], ["likes", "likes", "likes then"], ["rising", "downloads gained in 7 days", "dl in 7d"]];
+let pastDays = null;
+async function loadDays() {
+  if (!pastDays) pastDays = (await getJSON(`${API}/history/days`)).data.map((d) => d.date);
+  return pastDays;
+}
+function paintPastPicker(shown) {
+  const days = pastDays || [];
+  const i = Math.max(0, days.indexOf(shown));
+  const sl = $("pSlide"); sl.max = Math.max(0, days.length - 1); sl.value = i; sl.disabled = days.length < 2;
+  $("pDate").min = days[0] || ""; $("pDate").max = days[days.length - 1] || ""; $("pDate").value = shown || "";
+  $("pFirst").textContent = days[0] || ""; $("pLast").textContent = days[days.length - 1] || "";
+  $("pPrev").disabled = i <= 0; $("pNext").disabled = i >= days.length - 1;
+  $("pTitle").textContent = shown ? new Date(shown + "T00:00:00Z").toLocaleDateString(undefined, { timeZone: "UTC", weekday: "short", year: "numeric", month: "short", day: "numeric" }) : "";
+}
+function stepDay(d) {
+  const days = pastDays || [], i = days.indexOf(state.pdate || days[days.length - 1]) + d;
+  if (i >= 0 && i < days.length) { state.pdate = days[i]; reload(); }
+}
+async function loadPast() {
+  state.loading = true; state.done = true;
+  const gen = state.gen;
+  try {
+    await loadDays();
+    const p = new URLSearchParams({ metric: state.pmetric, limit: "200" });
+    if (state.pdate) p.set("date", state.pdate);
+    for (const k of ["q", "author", "arch"]) if (state[k]) p.set(k, state[k]);
+    const t = await getJSON(`${API}/history/top?${p}`);
+    if (gen !== state.gen) return;
+    document.querySelectorAll("#list .skel").forEach((s) => s.remove());
+    paintPastPicker(t.date);
+    const snapped = state.pdate && t.date && state.pdate !== t.date;
+    $("pNote").textContent = snapped ? `no snapshot on ${state.pdate}: showing ${t.date}` : t.rising_from ? `gain since ${t.rising_from}` : "";
+    state.pshown = t.date; trendHostMark(t.date);
+    const rows = t.data.filter((r) => !state.open || !r.gated);
+    render(rows);
+    const label = PAST_METRICS.find(([k]) => k === state.pmetric)[1];
+    $("foot").innerHTML = !t.date ? `<div class="note">No history yet.</div>`
+      : rows.length ? `<div class="note">Top <b>${rows.length}</b> by ${esc(label)} on <b>${esc(t.date)}</b>${state.pmetric === "trending" && t.date < "2024-09-30" ? " · trending scores start 2024-09-30" : ""}</div>`
+      : `<div class="note">Nothing ranked by ${esc(label)} on ${esc(t.date)}${state.pmetric === "trending" && t.date < "2024-09-30" ? ": trending scores start 2024-09-30" : state.pmetric === "downloads_day" || state.pmetric === "rising" ? ": daily downloads start 2025-02-27" : " with these filters"}.</div>`;
+  } catch (e) {
+    if (gen === state.gen) $("foot").innerHTML = `<div class="note">Couldn't load: ${esc(e.message)}</div>`;
+  } finally {
+    if (gen === state.gen) state.loading = false;
+  }
+}
+
+// Rising: the precomputed top 500 movers; the sidebar filters and search narrow them client-side
+async function loadGainers() {
+  state.loading = true; state.done = true;
+  const gen = state.gen;
+  try {
+    const g = await getJSON(`${API}/gainers?metric=${state.gmetric}&window=${state.gwin}&limit=500`);
+    if (gen !== state.gen) return;
+    document.querySelectorAll("#list .skel").forEach((s) => s.remove());
+    const q = state.q.toLowerCase(), au = state.author.toLowerCase(), ar = state.arch.toLowerCase();
+    const rows = g.data.filter((r) => (!q || r.id.toLowerCase().includes(q)) && (!au || (r.author || "").toLowerCase() === au)
+      && (!ar || (r.arch || "").toLowerCase() === ar) && (!state.open || !r.gated));
+    $("gRange").textContent = g.from ? `${g.from} → ${g.to}` : "";
+    render(rows.map((r) => ({ ...r, author: r.author || r.id.split("/")[0] })));
+    $("foot").innerHTML = !g.from
+      ? `<div class="note">No gains yet for this window: history needs a day at least ${state.gwin} day${state.gwin > 1 ? "s" : ""} back. The backfill is still filling in past days.</div>`
+      : rows.length ? `<div class="note">Top <b>${rows.length}</b> of the 500 biggest ${esc(state.gmetric)} gains, ${esc(g.from)} → ${esc(g.to)}</div>`
+      : `<div class="note">None of the top 500 movers match these filters.</div>`;
+  } catch (e) {
+    if (gen === state.gen) $("foot").innerHTML = `<div class="note">Couldn't load: ${esc(e.message)}</div>`;
+  } finally {
+    if (gen === state.gen) state.loading = false;
+  }
+}
+
+async function more() {
+  if (state.view !== "list" || state.loading || state.done) return;
+  state.loading = true;
+  const gen = state.gen;
+  try {
+    const page = await getJSON(query());
+    if (gen !== state.gen) return;
+    document.querySelectorAll("#list .skel").forEach((s) => s.remove());
+    render(page.data);
+    state.cursor = page.next_cursor;
+    state.done = !page.next_cursor;
+    $("snapMeta").textContent = "snapshot " + page.snapshot;
+    if (state.done) {
+      const n = $("list").querySelectorAll(".item").length;
+      $("foot").innerHTML = n ? `<div class="note">End of list · <b>${n.toLocaleString()}</b> shown</div>` : `<div class="note">Nothing matches. Try fewer words, or clear a filter.</div>`;
+    }
+  } catch (e) {
+    if (gen !== state.gen) return;
+    if (e.code === "stale_cursor") { toast("The list was just re-ranked: starting again from the top."); reload(); return; }
+    $("foot").innerHTML = `<div class="note">Couldn't load: ${esc(e.message)} · <button class="more" style="display:inline;width:auto" onclick="more()">retry</button></div>`;
+  } finally {
+    if (gen === state.gen) state.loading = false;
+  }
+  // a short page on a tall screen: keep filling
+  if (!state.done && $("sentinel").getBoundingClientRect().top < innerHeight + 400) more();
+}
+
+function render(rows) {
+  const list = $("list");
+  const frag = document.createDocumentFragment();
+  for (const r of rows) {
+    if (state.view === "list" && state.sort === "author" && !state.author && r.author !== state.lastAuthor) {
+      state.lastAuthor = r.author;
+      const g = document.createElement("div"); g.className = "group";
+      const b = document.createElement("button"); b.textContent = r.author; b.title = "Only " + r.author;
+      b.onclick = () => { state.author = r.author; reload(); };
+      g.appendChild(b); frag.appendChild(g);
+    }
+    const it = document.createElement("div"); it.className = "item"; it.tabIndex = 0; it.dataset.id = r.id;
+    const name = r.id.slice(r.author.length + 1);
+    const tags = [r.arch && ["", r.arch], params(r.params) && ["dim", params(r.params)], ctx(r.context_trained) && ["dim", ctx(r.context_trained)],
+                  r.licence && ["dim", r.licence], r.gated && ["warn", "gated"], r.pipeline_tag && r.pipeline_tag !== "text-generation" && ["dim", r.pipeline_tag]].filter(Boolean);
+    const pm = state.view === "past" && PAST_METRICS.find(([k]) => k === state.pmetric);
+    it.innerHTML = `<div class="name">${pm ? `<span class="rank">#${r.rank}</span>` : ""}<span class="nm"></span> <span class="by"></span></div>
+      <div class="tags">${tags.map(([c, t]) => `<span class="tag ${c}">${esc(t)}</span>`).join("")}</div>
+      <div class="stats">${pm ? `<span class="delta">${pm[0] === "rising" ? "+" : ""}${pm[0] === "trending" ? Math.round(r.value) : num(r.value)} <small>${pm[2]}</small></span>` : ""}${r.delta != null ? `<span class="delta">+${num(r.delta)} <small>${state.gmetric === "likes" ? "likes" : "dl"} / ${state.gwin}d</small></span>` : ""}${pm && pm[0] === "downloads_30d" ? "" : `<span>${num(r.downloads_30d)} <small>dl/30d</small></span>`}${pm && pm[0] === "likes" ? "" : `<span>${num(r.likes)} <small>likes</small></span>`}${pm ? (r.deleted ? `<small>since deleted</small>` : "") : `<small>${esc(ago(r.last_modified))}</small>`}</div>`;
+    it.querySelector(".nm").textContent = name;
+    it.querySelector(".by").textContent = (state.view === "list" && state.sort === "author" && !state.author) ? "" : "· " + r.author;
+    it.onclick = () => openDetail(r);
+    it.onkeydown = (e) => { if (e.key === "Enter") openDetail(r); };
+    frag.appendChild(it);
+  }
+  list.appendChild(frag);
+}
+
+// ---------- detail drawer
+function openDetail(r) {
+  document.querySelectorAll(".item[aria-current]").forEach((x) => x.removeAttribute("aria-current"));
+  const el = document.querySelector(`.item[data-id="${CSS.escape(r.id)}"]`); if (el) el.setAttribute("aria-current", "true");
+  $("dTitle").textContent = r.id.slice(r.author.length + 1);
+  const hf = "https://huggingface.co/" + r.id.split("/").map(encodeURIComponent).join("/");
+  const rows = [["Author", r.author], ["Architecture", r.arch], ["Parameters", r.params ? r.params.toLocaleString() : null],
+    ["Trained context", r.context_trained ? r.context_trained.toLocaleString() + " tokens" : null], ["Licence", r.licence], ["Gated", r.gated ? "yes: accept terms on the Hub" : "no"],
+    ["Task", r.pipeline_tag], ["Downloads (30 d)", r.downloads_30d?.toLocaleString()], ["Likes", r.likes?.toLocaleString()],
+    ["Updated", r.last_modified ? r.last_modified.replace("T", " ").slice(0, 16) + " UTC" : null], ["Created", r.created_at ? r.created_at.slice(0, 10) : null]];
+  const b = $("dBody");
+  b.innerHTML = `<div class="idbox"><code id="dId"></code><button class="icon-btn" id="dCopy" aria-label="Copy model id"><svg class="i"><use href="#i-copy"/></svg></button></div>
+    <dl>${rows.filter(([, v]) => v != null && v !== "").map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn primary" target="_blank" rel="noopener noreferrer"><svg class="i"><use href="#i-ext"/></svg>Open on Hugging Face</a>
+    <button class="btn" id="dAuthor"></button></div>
+    <div class="trend" id="dTrend" style="margin-top:16px"></div>
+    <div class="callout">Quant pick, GPU fit, context and hash pin come from the per-model resolve, which isn't built yet. This page shows the Hub's listing as of the last poll.</div>`;
+  $("dId").textContent = r.id;
+  b.querySelector("a.btn").href = hf;
+  $("dAuthor").textContent = "More from " + r.author;
+  $("dAuthor").onclick = () => { state.author = r.author; closeDetail(); reload(); };
+  $("dCopy").onclick = async () => { try { await navigator.clipboard.writeText(r.id); toast("Copied " + r.id); } catch { toast("Copy failed: select the id instead"); } };
+  $("drawer").dataset.open = "true";
+  const host = $("dTrend"), want = r.id;
+  trendWidget(host, { title: "History", loading: true });
+  getJSON(`${API}/history/repo/${r.id.split("/").map(encodeURIComponent).join("/")}`)
+    .then((h) => { if ($("dId")?.textContent === want) trendWidget(host, { title: "History", points: h.points, metrics: REPO_METRICS }); })
+    .catch(() => { if ($("dId")?.textContent === want) trendWidget(host, { title: "History", points: [] }); });
+}
+function closeDetail() { $("drawer").dataset.open = "false"; document.querySelectorAll(".item[aria-current]").forEach((x) => x.removeAttribute("aria-current")); }
+$("dClose").onclick = closeDetail;
+
+// ---------- trends
+const AGG_METRICS = [["downloads_day", "Downloads / day"], ["downloads_30d", "30-day downloads"], ["likes", "Likes"], ["repos", "Repos"]];
+const REPO_METRICS = [["downloads_day", "Downloads / day"], ["downloads_30d", "30-day"], ["likes", "Likes"]];
+const RANGES = [[30, "30d"], [90, "90d"], [365, "1y"], [0, "All"]];
+const widgets = new Set();
+const dayOf = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5;
+const dateStr = (d) => new Date(d * 864e5).toISOString().slice(0, 10);
+
+// header (title, latest value, metric + range toggles) and a chart; keeps its own toggle state
+function trendWidget(host, o) {
+  host._o = Object.assign(host._o && host._o.title === o.title && !o.reset ? { metric: host._o.metric, range: host._o.range } : { metric: "downloads_day", range: 365 }, o);
+  const w = host._o;
+  widgets.add(host);
+  const metrics = w.metrics || AGG_METRICS;
+  host.innerHTML = `<div class="trend-h"><span class="t"></span><span class="v"></span><span class="spacer"></span>
+    <span class="seg" data-k="metric">${metrics.map(([k, l]) => `<button data-v="${k}">${esc(l)}</button>`).join("")}</span>
+    <span class="seg" data-k="range">${RANGES.map(([k, l]) => `<button data-v="${k}">${l}</button>`).join("")}</span></div><div class="chart"></div>`;
+  host.querySelector(".t").textContent = w.title;
+  host.querySelectorAll(".seg").forEach((sg) => sg.querySelectorAll("button").forEach((b) => {
+    const k = sg.dataset.k, v = k === "range" ? +b.dataset.v : b.dataset.v;
+    b.setAttribute("aria-pressed", String(w[k] === v));
+    b.onclick = () => { w[k] = v; trendWidget(host, w); };
+  }));
+  const chart = host.querySelector(".chart");
+  if (w.loading) { chart.innerHTML = `<div class="empty">Loading history…</div>`; return; }
+  const pts = w.points || [];
+  const last = [...pts].reverse().find((p) => p[w.metric] != null && (!w.mark || p.date <= w.mark));
+  host.querySelector(".v").textContent = last ? `${Number(last[w.metric]).toLocaleString()} · ${last.date}` : "";
+  drawChart(chart, pts, w.metric, w.range, w.mark, w.pick);
+}
+// moves the main chart's marker to the day being shown (no refetch)
+function trendHostMark(date) {
+  const h = $("trend");
+  if (h._o && !h._o.loading && h._o.points) { h._o.mark = date; trendWidget(h, h._o); }
+}
+
+function drawChart(el, pts, key, rangeDays, mark, pick) {
+  let data = pts.filter((p) => p[key] != null).map((p) => [dayOf(p.date), Number(p[key])]);
+  if (rangeDays && data.length) { const end = data[data.length - 1][0]; data = data.filter(([d]) => d > end - rangeDays); }
+  if (data.length < 2) {
+    el.innerHTML = `<div class="empty">${pts.length ? "Not enough points in this range yet." : "No history yet."} Past days are still being filled in from the daily Hub snapshots.</div>`;
+    return;
+  }
+  const W = Math.max(200, el.clientWidth), H = el.clientHeight || 150, pT = 16, pB = 18, pX = 2;
+  const d0 = data[0][0], d1 = data[data.length - 1][0];
+  const vmax = Math.max(1, ...data.map((x) => x[1]));
+  const X = (d) => pX + (d - d0) / Math.max(1, d1 - d0) * (W - 2 * pX), Y = (v) => pT + (1 - v / (vmax * 1.06)) * (H - pT - pB);
+  const segs = [[]];
+  data.forEach((pt, i) => { if (i && pt[0] - data[i - 1][0] > 4) segs.push([]); segs[segs.length - 1].push(pt); });
+  let line = "", area = "";
+  for (const s of segs) {
+    line += s.map(([d, v], i) => `${i ? "L" : "M"}${X(d).toFixed(1)},${Y(v).toFixed(1)}`).join("");
+    if (s.length > 1) area += `M${X(s[0][0]).toFixed(1)},${Y(0)}` + s.map(([d, v]) => `L${X(d).toFixed(1)},${Y(v).toFixed(1)}`).join("") + `L${X(s[s.length - 1][0]).toFixed(1)},${Y(0)}Z`;
+    else line += `M${X(s[0][0]) - 1},${Y(s[0][1])}h2`;
+  }
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="chart">
+    <line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/>
+    <path d="${area}" fill="var(--accent-soft)"/>
+    <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linejoin="round"/>
+    <text class="axis" x="${pX}" y="10">max ${num(vmax)}</text>
+    <text class="axis" x="${pX}" y="${H - 4}">${dateStr(d0)}</text>
+    <text class="axis" x="${W - pX}" y="${H - 4}" text-anchor="end">${dateStr(d1)}</text>
+    <line class="cur" x1="0" x2="0" y1="${pT}" y2="${Y(0)}" stroke="var(--line-2)" visibility="hidden"/>
+    <circle class="dot" r="3.2" fill="var(--accent)" visibility="hidden"/>
+    ${mark && dayOf(mark) >= d0 && dayOf(mark) <= d1 ? `<line x1="${X(dayOf(mark))}" x2="${X(dayOf(mark))}" y1="${pT - 6}" y2="${Y(0)}" stroke="var(--accent)" stroke-dasharray="3 3"/>` : ""}</svg><div class="tip"></div>`;
+  el.classList.toggle("pick", !!pick);
+  const cur = el.querySelector(".cur"), dot = el.querySelector(".dot"), tip = el.querySelector(".tip");
+  el.onmousemove = (e) => {
+    const x = e.clientX - el.getBoundingClientRect().left;
+    let best = data[0];
+    for (const pt of data) if (Math.abs(X(pt[0]) - x) < Math.abs(X(best[0]) - x)) best = pt;
+    const bx = X(best[0]), by = Y(best[1]);
+    cur.setAttribute("x1", bx); cur.setAttribute("x2", bx); cur.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", bx); dot.setAttribute("cy", by); dot.setAttribute("visibility", "visible");
+    el._best = best[0];
+    tip.textContent = `${dateStr(best[0])} · ${best[1].toLocaleString()}${pick ? " · click for that day's top" : ""}`; tip.style.left = Math.min(W - 60, Math.max(60, bx)) + "px"; tip.style.display = "block";
+  };
+  el.onclick = pick ? () => { if (el._best != null) pick(dateStr(el._best)); } : null;
+  el.onmouseleave = () => { cur.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); tip.style.display = "none"; };
+}
+let resizeT; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => widgets.forEach((h) => h.isConnected ? trendWidget(h, h._o) : widgets.delete(h)), 150); });
+
+function openPastDay(date) { state.view = "past"; state.pdate = date; reload(); }
+// the panel above the list: author, architecture, or every GGUF repo
+const trendCache = new Map();
+async function loadTrend() {
+  const [kind, key, title] = state.author ? ["author", state.author, state.author] : state.arch ? ["arch", state.arch, state.arch + " repos"] : ["all", "", "All GGUF repos"];
+  const url = kind === "all" ? `${API}/history/all` : `${API}/history/${kind}/${encodeURIComponent(key)}`;
+  const host = $("trend");
+  host._want = url;
+  if (!trendCache.has(url)) trendWidget(host, { title, loading: true });
+  try {
+    if (!trendCache.has(url)) trendCache.set(url, (await getJSON(url)).points);
+    if (host._want !== url) return;
+    trendWidget(host, { title, points: trendCache.get(url), mark: state.view === "past" ? (state.pshown || state.pdate) : null, pick: openPastDay });
+  } catch { if (host._want === url) trendWidget(host, { title, points: [] }); }
+}
+
+// ---------- sidebar: architectures + authors
+let arches = [];
+function paintArches(all) {
+  const box = $("archList"); box.textContent = "";
+  for (const a of (all ? arches : arches.slice(0, 10))) {
+    const b = document.createElement("button"); b.className = "row"; b.dataset.arch = a.arch;
+    b.innerHTML = `<span class="n"></span><span class="meta">${num(a.repos)}</span>`; b.firstChild.textContent = a.arch;
+    b.onclick = () => { state.arch = state.arch === a.arch ? "" : a.arch; closeNav(); reload(); };
+    box.appendChild(b);
+  }
+  $("archMore").hidden = all || arches.length <= 10;
+  paintChrome();
+}
+$("archMore").onclick = () => paintArches(true);
+
+const auth = { cursor: null, q: "", gen: 0 };
+async function loadAuthors(reset) {
+  if (reset) { auth.cursor = null; auth.gen++; $("authList").textContent = ""; }
+  const gen = auth.gen;
+  const p = new URLSearchParams({ sort: "popular", limit: "25" });
+  if (auth.q) p.set("q", auth.q);
+  if (auth.cursor) p.set("cursor", auth.cursor);
+  try {
+    const page = await getJSON(`${API}/library/authors?${p}`);
+    if (gen !== auth.gen) return;
+    for (const a of page.data) {
+      const b = document.createElement("button"); b.className = "row"; b.dataset.author = a.author;
+      b.innerHTML = `<span class="n"></span><span class="meta">${num(a.models)}</span>`; b.firstChild.textContent = a.author;
+      b.title = `${a.models.toLocaleString()} repos · ${a.downloads_30d.toLocaleString()} downloads / 30 d`;
+      b.onclick = () => { state.author = state.author.toLowerCase() === a.author.toLowerCase() ? "" : a.author; closeNav(); reload(); };
+      $("authList").appendChild(b);
+    }
+    auth.cursor = page.next_cursor; $("authMore").hidden = !page.next_cursor;
+    paintChrome();
+  } catch (e) { if (e.code === "stale_cursor") loadAuthors(true); }
+}
+$("authMore").onclick = () => loadAuthors(false);
+let authT; $("authQ").oninput = (e) => { clearTimeout(authT); authT = setTimeout(() => { auth.q = e.target.value.trim(); loadAuthors(true); }, 200); };
+
+// ---------- sync status
+async function loadSync() {
+  try {
+    const s = await getJSON(`${API}/sync`);
+    const sy = s.sync || {};
+    $("stOk").className = "ok"; $("stOk").textContent = "catalogue live";
+    $("stRepos").textContent = s.repos.toLocaleString() + " repos · " + s.authors.toLocaleString() + " authors";
+    $("stPoll").textContent = "polled " + ago(sy.last_poll_at) + (sy.last_poll_rows ? ` (+${sy.last_poll_rows})` : "");
+    $("stSweep").textContent = "full pass " + ago(sy.last_sweep_at);
+    const h = s.history || {};
+    $("stHist").textContent = h.days ? `history ${h.days.toLocaleString()} days (${h.first} → ${h.last})` : "";
+    $("navAllCount").textContent = num(s.repos);
+    $("authCount").textContent = s.authors.toLocaleString();
+    $("heroSub").textContent = `${s.repos.toLocaleString()} repos from ${s.authors.toLocaleString()} authors, mirrored from Hugging Face and kept current.`;
+    $("sideFoot").innerHTML = `<b>Synced</b> ${esc(ago(sy.last_poll_at))}<br>Changes poll every few minutes; a full pass runs nightly for downloads and deletions.`;
+  } catch { $("stOk").className = "ok bad"; $("stOk").textContent = "catalogue unreachable"; }
+}
+
+// ---------- wiring
+document.querySelectorAll("#sortBar .chip[data-sort]").forEach((b) => b.onclick = () => { state.view = "list"; state.sort = b.dataset.sort; reload(); });
+document.querySelector("#sortBar [data-view=rising]").onclick = () => { state.view = "rising"; reload(); };
+document.querySelector("#sortBar [data-view=past]").onclick = () => { state.view = "past"; reload(); };
+$("navPast").onclick = () => { state.view = "past"; closeNav(); reload(); };
+document.querySelectorAll("#pMetric button").forEach((b) => b.onclick = () => { state.pmetric = b.dataset.m; reload(); });
+$("pPrev").onclick = () => stepDay(-1);
+$("pNext").onclick = () => stepDay(1);
+$("pDate").onchange = () => { if ($("pDate").value) { state.pdate = $("pDate").value; reload(); } };
+$("pSlide").oninput = () => { const d = pastDays?.[+$("pSlide").value]; if (d) { paintPastPicker(d); $("pNote").textContent = "release to load"; } };
+$("pSlide").onchange = () => { const d = pastDays?.[+$("pSlide").value]; if (d) { state.pdate = d; reload(); } };
+document.querySelectorAll("#gWin button").forEach((b) => b.onclick = () => { state.gwin = +b.dataset.w; reload(); });
+document.querySelectorAll("#gMetric button").forEach((b) => b.onclick = () => { state.gmetric = b.dataset.m; reload(); });
+let qT, qPending = false;
+$("q").oninput = () => { qPending = true; clearTimeout(qT); qT = setTimeout(() => { qPending = false; state.q = $("q").value.trim(); reload(); }, 250); };
+$("navAll").onclick = () => { $("q").value = ""; Object.assign(state, { q: "", author: "", arch: "", open: false, sort: "author", view: "list" }); closeNav(); reload(); };
+$("navOpen").onclick = () => { state.open = !state.open; closeNav(); reload(); };
+$("navRecent").onclick = () => { state.view = "list"; state.sort = state.sort === "recent" ? "author" : "recent"; closeNav(); reload(); };
+$("menuBtn").onclick = () => $("app").dataset.drawer = "open";
+function closeNav() { $("app").dataset.drawer = "closed"; }
+document.addEventListener("click", (e) => { if ($("app").dataset.drawer === "open" && !e.target.closest(".side") && !e.target.closest("#menuBtn")) closeNav(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); $("q").focus(); }
+  if (state.view === "past" && (e.key === "ArrowLeft" || e.key === "ArrowRight") && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)
+      && $("drawer").dataset.open !== "true") { e.preventDefault(); stepDay(e.key === "ArrowLeft" ? -1 : 1); }
+  if (e.key === "Escape") { closeDetail(); closeNav(); }
+});
+new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) more(); }, { root: $("scroll"), rootMargin: "600px" }).observe($("sentinel"));
+
+readURL(); reload(); loadAuthors(true); loadSync(); setInterval(loadSync, 60000);
+getJSON(`${API}/library/arches`).then((a) => { arches = a.data; $("archCount").textContent = a.data.length; paintArches(false); }).catch(() => {});
+</script>
+</body>
+</html>

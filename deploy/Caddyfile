@@ -1,0 +1,21 @@
+# promptcorn.com -> hf-resolver (127.0.0.1:8095). Certificates come from Let's Encrypt automatically
+# once the A/AAAA records point here.
+{
+	acme_ca https://acme-v02.api.letsencrypt.org/directory
+}
+
+promptcorn.com {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+	reverse_proxy 127.0.0.1:8095
+}
+
+www.promptcorn.com {
+	redir https://promptcorn.com{uri} permanent
+}

@@ -1,0 +1,6 @@
+/target
+/data
+*.db
+*.db-*
+/target-noble
+__pycache__/

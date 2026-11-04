@@ -1,0 +1,29 @@
+[Unit]
+Description=hf-resolver: GGUF catalogue mirror of the Hugging Face Hub (pull, poll, nightly sweep, paged HTTP)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# install: binary at /opt/hf-resolver/hf-resolver, this file at /etc/systemd/system/, then
+#   systemctl daemon-reload && systemctl enable --now hf-resolver
+# DynamicUser can't write /opt: the database lives in the state directory (/var/lib/hf-resolver).
+ExecStart=/opt/hf-resolver/hf-resolver serve
+WorkingDirectory=/var/lib/hf-resolver
+StateDirectory=hf-resolver
+Environment=HFR_DB=/var/lib/hf-resolver/catalogue.db
+Environment=HFR_BIND=127.0.0.1:8095
+Environment=HFR_POLL_S=300
+Environment=HFR_SWEEP_H=24
+# optional, raises Hub rate limits (HF_TOKEN=...):
+EnvironmentFile=-/etc/hf-resolver.env
+Restart=always
+RestartSec=10
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=600M
+
+[Install]
+WantedBy=multi-user.target
