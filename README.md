@@ -52,7 +52,7 @@ higher rate limits), `HFR_POLL_S` (300), `HFR_SWEEP_H` (24).
 
 ## Front end
 
-`GET /` serves `web/index.html` (compiled into the binary): a model-library browser in the Atrium
+`GET /` serves `web/index.html` (compiled into the binary): promptcorn's model-library browser (served at promptcorn.com/models) in the Atrium
 look (same tokens and fonts as `openwebui- rust or kotlin/mockups/chat-shell.html`). Sidebar
 filters by architecture (`/v1/library/arches`) and author (paged, searchable); sort chips; search;
 infinite scroll on `next_cursor`; a detail drawer with the model id, Hub facts and a link to the repo;
