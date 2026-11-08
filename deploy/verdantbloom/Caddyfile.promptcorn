@@ -1,0 +1,40 @@
+
+# promptcorn.com (moved from the promptcorn VPS to this box 2026-11-08; repo hf-resolver deploy/verdantbloom/).
+#   /          public GPU price page (pricewatch-web, 172.18.0.1:8096)
+#   /models    hf-resolver's catalogue page; /v1/* + /healthz = hf-resolver API (172.18.0.1:8095)
+#   old shared links (/?view=...&q=...) redirect to /models with the same query.
+promptcorn.com {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+	@oldlink {
+		path /
+		expression `{query} != ""`
+	}
+	redir @oldlink /models?{query} 302
+	handle /models {
+		rewrite * /
+		reverse_proxy 172.18.0.1:8095
+	}
+	handle /v1/* {
+		reverse_proxy 172.18.0.1:8095
+	}
+	handle /healthz {
+		reverse_proxy 172.18.0.1:8095
+	}
+	handle / {
+		reverse_proxy 172.18.0.1:8096
+	}
+	handle {
+		respond "Not found" 404
+	}
+}
+
+www.promptcorn.com {
+	redir https://promptcorn.com{uri} permanent
+}

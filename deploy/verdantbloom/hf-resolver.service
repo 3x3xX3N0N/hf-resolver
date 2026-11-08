@@ -1,0 +1,35 @@
+[Unit]
+Description=hf-resolver: GGUF catalogue mirror of the Hugging Face Hub (pull, poll, nightly sweep, paged HTTP)
+# verdantbloom box (litellm-gw): binds the docker bridge so the caddy container reaches it; the bridge
+# exists only once docker is up.
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+# install: binary at /opt/hf-resolver/hf-resolver, this file at /etc/systemd/system/, then
+#   systemctl daemon-reload && systemctl enable --now hf-resolver
+# ufw: allow from 172.18.0.0/16 to 172.18.0.1 port 8095 (caddy container only; never public).
+ExecStart=/opt/hf-resolver/hf-resolver serve
+WorkingDirectory=/var/lib/hf-resolver
+StateDirectory=hf-resolver
+Environment=HFR_DB=/var/lib/hf-resolver/catalogue.db
+Environment=HFR_BIND=172.18.0.1:8095
+Environment=HFR_POLL_S=300
+Environment=HFR_SWEEP_H=24
+EnvironmentFile=-/etc/hf-resolver.env
+Restart=always
+RestartSec=10
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# shared live box: cap it so a leak can't crowd vbgate/podctl/Atrium
+MemoryMax=800M
+MemoryHigh=700M
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+
+[Install]
+WantedBy=multi-user.target
