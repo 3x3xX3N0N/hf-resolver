@@ -1,0 +1,14 @@
+[Unit]
+Description=ebay-gpu price collector (one pass over all models)
+After=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=ebay-gpu
+EnvironmentFile=/etc/ebay-gpu.env
+Environment=EBAYGPU_DB=/var/lib/ebay-gpu/ebaygpu.db
+Environment=PYTHONPATH=/opt/ebay-gpu
+ExecStart=/usr/bin/python3 -m ebaygpu.cli collect --pages 3
+MemoryMax=200M
+Nice=10
